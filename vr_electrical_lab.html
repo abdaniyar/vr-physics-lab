@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>VR-лаборатория: сборка электрической цепи</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b2a;font-family:Arial,sans-serif}
+  #panel{position:fixed;z-index:5;left:12px;top:12px;max-width:330px;background:#102338eF;color:#eef7ff;padding:13px 15px;border:1px solid #47708f;border-radius:12px;box-shadow:0 6px 24px #0006;font-size:14px;line-height:1.35}
+  #panel h1{font-size:17px;margin:0 0 7px}
+  #status{color:#8fe5b4;font-weight:bold;margin:7px 0}
+  #help{color:#c6d9e8;font-size:12px}
+  #controls{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+  button{border:0;border-radius:8px;padding:8px 10px;background:#2878b9;color:white;font-weight:bold}
+  button.secondary{background:#46596b}
+  #hint{position:fixed;z-index:5;bottom:15px;left:50%;transform:translateX(-50%);background:#102338dd;color:white;padding:8px 13px;border-radius:20px;font-size:13px;text-align:center;max-width:90%}
+  .a-enter-vr{bottom:15px!important;right:15px!important}
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>Лабораторная: собери электрическую цепь</h1>
+  <div>Задача: соединить батарею, лампу и выключатель проводами в замкнутую цепь.</div>
+  <div id="status">Цепь разомкнута · тока нет</div>
+  <div id="readout">I = 0 А · U = 0 В</div>
+  <div id="help">Нажми на контакт, затем на второй контакт — между ними появится провод. Соедини все 4 участка.</div>
+  <div id="controls">
+    <button id="switchBtn">Включить выключатель</button>
+    <button id="resetBtn" class="secondary">Сбросить провода</button>
+  </div>
+</div>
+<div id="hint">На компьютере: мышь для выбора · WASD для перемещения · Enter VR для шлема</div>
+
+<a-scene renderer="colorManagement:true; physicallyCorrectLights:true" background="color: #17283b"
+         vr-mode-ui="enabled:true" embedded="false">
+  <a-assets>
+    <a-mixin id="terminal" geometry="primitive:sphere; radius:0.095" material="color:#f5c451; metalness:0.55; roughness:0.28"
+      class="terminal"></a-mixin>
+  </a-assets>
+  <!-- Освещение и помещение -->
+  <a-entity light="type:ambient; intensity:0.8"></a-entity>
+  <a-entity light="type:directional; intensity:1.1" position="-2 5 3"></a-entity>
+  <a-sky color="#17283b"></a-sky>
+  <a-plane rotation="-90 0 0" width="14" height="14" color="#26384a" position="0 0 0"></a-plane>
+  <a-box position="0 1.0 -2" width="5.8" height="0.12" depth="2.5" color="#76533a"></a-box>
+  <a-box position="0 0.48 -2" width="0.15" height="0.95" depth="0.15" color="#493526"></a-box>
+  <a-box position="-2.5 0.48 -2" width="0.15" height="0.95" depth="0.15" color="#493526"></a-box>
+  <a-box position="2.5 0.48 -2" width="0.15" height="0.95" depth="0.15" color="#493526"></a-box>
+  <a-text value="СБОРКА ЭЛЕКТРИЧЕСКОЙ ЦЕПИ" position="-2.45 2.45 -3.2" color="#eaf5ff" width="5.6" align="center"></a-text>
+
+  <!-- Батарея -->
+  <a-box position="-1.85 1.18 -1.65" width="0.8" height="0.28" depth="0.48" color="#263746" metalness="0.3"></a-box>
+  <a-box position="-1.85 1.34 -1.65" width="0.45" height="0.05" depth="0.3" color="#b9c7d2"></a-box>
+  <a-text value="БАТАРЕЯ 4,5 В" position="-2.3 1.58 -1.65" color="#ffffff" width="1.5" align="center"></a-text>
+  <a-entity id="batPlus" position="-2.12 1.38 -1.43" data-node="bp" mixin="terminal" class="clickable"></a-entity>
+  <a-entity id="batMinus" position="-1.58 1.38 -1.43" data-node="bm" mixin="terminal" material="color:#4d9ce8" class="clickable"></a-entity>
+  <a-text value="+" position="-2.2 1.51 -1.4" color="#ff6b6b" width="0.4"></a-text>
+  <a-text value="−" position="-1.65 1.51 -1.4" color="#7fc4ff" width="0.4"></a-text>
+
+  <!-- Лампа -->
+  <a-cylinder position="0 1.19 -1.65" radius="0.23" height="0.12" color="#697987"></a-cylinder>
+  <a-sphere id="bulb" position="0 1.52 -1.65" radius="0.22" material="color:#fff1b8; emissive:#000000; emissiveIntensity:0.0; roughness:0.2"></a-sphere>
+  <a-cylinder position="0 1.36 -1.65" radius="0.13" height="0.16" color="#c0c8ce"></a-cylinder>
+  <a-text value="ЛАМПА" position="-0.45 1.88 -1.65" color="#ffffff" width="1.2" align="center"></a-text>
+  <a-entity id="bulbA" position="-0.23 1.25 -1.42" mixin="terminal" class="clickable" data-node="la"></a-entity>
+  <a-entity id="bulbB" position="0.23 1.25 -1.42" mixin="terminal" material="color:#4d9ce8" class="clickable" data-node="lb"></a-entity>
+
+  <!-- Выключатель -->
+  <a-box position="1.65 1.18 -1.65" width="0.8" height="0.16" depth="0.48" color="#34495a"></a-box>
+  <a-box id="switchLever" position="1.65 1.32 -1.65" width="0.48" height="0.08" depth="0.18" color="#e0a33c" rotation="0 0 0"></a-box>
+  <a-text value="ВЫКЛЮЧАТЕЛЬ" position="1.05 1.65 -1.65" color="#ffffff" width="1.7" align="center"></a-text>
+  <a-entity id="swA" position="1.35 1.28 -1.42" mixin="terminal" class="clickable" data-node="sa"></a-entity>
+  <a-entity id="swB" position="1.95 1.28 -1.42" mixin="terminal" material="color:#4d9ce8" class="clickable" data-node="sb"></a-entity>
+
+  <!-- Указатель -->
+  <a-entity id="rig" position="0 0 0">
+    <a-camera position="0 1.65 1.5" look-controls wasd-controls="acceleration:18">
+      <a-cursor raycaster="objects:.clickable" fuse="false" color="#ffffff" radius-inner="0.008" radius-outer="0.014"></a-cursor>
+    </a-camera>
+    <a-entity laser-controls="hand: right" raycaster="objects:.clickable" line="color:#8fe5ff; opacity:0.8"></a-entity>
+    <a-entity laser-controls="hand: left" raycaster="objects:.clickable" line="color:#8fe5ff; opacity:0.8"></a-entity>
+  </a-entity>
+
+  <!-- Декоративные приборы -->
+  <a-box position="-0.9 1.12 -2.65" width="0.65" height="0.16" depth="0.32" color="#263d50"></a-box>
+  <a-text value="Вольтметр" position="-1.2 1.28 -2.65" color="#9bdcff" width="1.1"></a-text>
+  <a-text id="voltmeter" value="0.0 V" position="-1.08 1.13 -2.49" color="#a6ffca" width="0.8"></a-text>
+  <a-box position="0.95 1.12 -2.65" width="0.65" height="0.16" depth="0.32" color="#263d50"></a-box>
+  <a-text value="Амперметр" position="0.65 1.28 -2.65" color="#9bdcff" width="1.1"></a-text>
+  <a-text id="ammeter" value="0.00 A" position="0.8 1.13 -2.49" color="#a6ffca" width="0.8"></a-text>
+</a-scene>
+
+<script>
+(() => {
+  const scene = document.querySelector('a-scene');
+  const status = document.getElementById('status');
+  const readout = document.getElementById('readout');
+  const hint = document.getElementById('hint');
+  const nodes = {
+    bp: [-2.12,1.38,-1.43], bm: [-1.58,1.38,-1.43],
+    la: [-0.23,1.25,-1.42], lb: [0.23,1.25,-1.42],
+    sa: [1.35,1.28,-1.42], sb: [1.95,1.28,-1.42]
+  };
+  const names = {bp:'плюс батареи',bm:'минус батареи',la:'контакт лампы 1',lb:'контакт лампы 2',sa:'контакт выключателя 1',sb:'контакт выключателя 2'};
+  let wires = [];
+  let first = null;
+  let switchOn = false;
+
+  function wireExists(a,b) { return wires.some(w => (w.a===a&&w.b===b)||(w.a===b&&w.b===a)); }
+  function drawWire(a,b) {
+    const p1 = new THREE.Vector3(...nodes[a]), p2 = new THREE.Vector3(...nodes[b]);
+    const d = new THREE.Vector3().subVectors(p2,p1);
+    const mesh = document.createElement('a-entity');
+    mesh.setAttribute('geometry', {primitive:'cylinder', radius:0.025, height:d.length()});
+    mesh.setAttribute('material', {color:'#d94c43', metalness:0.35, roughness:0.35});
+    mesh.object3D.position.copy(p1.clone().add(p2).multiplyScalar(0.5));
+    mesh.object3D.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d.normalize());
+    scene.appendChild(mesh);
+    wires.push({a,b,el:mesh});
+  }
+  function connected(a,b) {
+    const graph = {};
+    Object.keys(nodes).forEach(n => graph[n]=[]);
+    wires.forEach(w=>{graph[w.a].push(w.b);graph[w.b].push(w.a);});
+    if (switchOn) { graph.sa.push('sb'); graph.sb.push('sa'); }
+    const seen = new Set([a]), q=[a];
+    while(q.length){const n=q.shift(); if(n===b)return true; graph[n].forEach(x=>{if(!seen.has(x)){seen.add(x);q.push(x);}});}
+    return false;
+  }
+  function update() {
+    // Последовательная цепь: батарея+ -> лампа -> выключатель -> батарея-
+    const complete = connected('bp','la') && connected('lb','sa') &&
+                     connected('sb','bm');
+    const closed = complete && switchOn;
+    const bulb = document.getElementById('bulb');
+    if(closed){
+      status.textContent='Цепь замкнута · лампа горит';
+      status.style.color='#9dffbd';
+      readout.textContent='I ≈ 0,15 А · U = 4,5 В';
+      bulb.setAttribute('material','color:#fff3a6; emissive:#ffbf35; emissiveIntensity:1.2');
+      document.getElementById('voltmeter').setAttribute('value','4.5 V');
+      document.getElementById('ammeter').setAttribute('value','0.15 A');
+    } else {
+      status.textContent=complete?'Цепь собрана · выключатель разомкнут':'Цепь разомкнута · проверь соединения';
+      status.style.color='#8fe5b4';
+      readout.textContent='I = 0 А · U = 0 В';
+      bulb.setAttribute('material','color:#fff1b8; emissive:#000000; emissiveIntensity:0');
+      document.getElementById('voltmeter').setAttribute('value','0.0 V');
+      document.getElementById('ammeter').setAttribute('value','0.00 A');
+    }
+    document.getElementById('switchLever').setAttribute('rotation', switchOn?'0 0 -18':'0 0 0');
+    document.getElementById('switchBtn').textContent=switchOn?'Разомкнуть выключатель':'Включить выключатель';
+  }
+  document.querySelectorAll('[data-node]').forEach(el=>{
+    el.addEventListener('click',()=>{
+      const n=el.getAttribute('data-node');
+      if(!first){first=n;hint.textContent='Выбран '+names[n]+'. Теперь выбери второй контакт.';el.setAttribute('scale','1.35 1.35 1.35');}
+      else {
+        document.querySelectorAll('[data-node]').forEach(x=>x.setAttribute('scale','1 1 1'));
+        if(first!==n&&!wireExists(first,n)){drawWire(first,n);}
+        first=null;hint.textContent='Провод добавлен. Продолжай собирать цепь.';
+        update();
+      }
+    });
+  });
+  document.getElementById('switchBtn').addEventListener('click',()=>{switchOn=!switchOn;update();});
+  document.getElementById('resetBtn').addEventListener('click',()=>{
+    wires.forEach(w=>w.el.remove());wires=[];first=null;switchOn=false;
+    document.querySelectorAll('[data-node]').forEach(x=>x.setAttribute('scale','1 1 1'));
+    hint.textContent='Сборка сброшена. Соедини контакты проводами.';
+    update();
+  });
+  update();
+})();
+</script>
+</body>
+</html>
